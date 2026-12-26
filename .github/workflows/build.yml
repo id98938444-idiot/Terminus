@@ -1,0 +1,29 @@
+name: Build Terminus Unsigned
+on:
+  workflow_dispatch: # Cho phép bấm nút chạy thủ công
+
+jobs:
+  build:
+    runs-on: macos-latest # Mượn máy Mac của GitHub
+    steps:
+      - name: Checkout code & submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive # Rất quan trọng để lấy libgrabkernel2 và partial
+
+      - name: Build Xcode Project (Unsigned)
+        run: |
+          # Build file .app nhưng KHÔNG ký (CODE_SIGNING_ALLOWED=NO)
+          xcodebuild -project Terminus.xcodeproj -scheme Terminus -sdk iphoneos -configuration Release CONFIGURATION_BUILD_DIR=$PWD/build CODE_SIGNING_ALLOWED=NO
+          
+      - name: Package into IPA
+        run: |
+          mkdir Payload
+          cp -r build/*.app Payload/
+          zip -r Terminus-Unsigned.ipa Payload
+          
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terminus-IPA
+          path: Terminus-Unsigned.ipa
